@@ -146,7 +146,7 @@ max-width:1080px;margin:0 auto;padding:0 18px;box-sizing:border-box;font-family:
     <h1>4대보험 고지서·급여대장 대사 — 차액 원인 진단기</h1>
     <p class="lede"><strong>한 줄 요약:</strong> 공단 고지서(EDI)와 급여대장을 올리면 <strong>직원별·보험별 고지액 ↔ 원천공제 차액</strong>을 계산하고, <strong>신규 입사·퇴사자 정산·국민연금 상한(659만)·4월 연말정산·보수월액 변경 미반영·요율 미반영·원단위 절사</strong>까지 원인을 자동으로 붙여 줍니다. CSV·XLSX 그대로, 엑셀 복사·붙여넣기도 됩니다.</p>
     <div class="hero-cta">
-      <button id="btnSampleHero" class="btn cta cta-lg" type="button">샘플 고지서·급여대장 1클릭 체험</button>
+      <button id="btnSampleHero" class="btn cta cta-lg" type="button">샘플 고지서·급여대장 1클릭 체험 ↓</button>
       <span class="hero-cta-note">가상 12명 · 2026년 4월 · 정상·상한·연말정산·신규 입사·요율 미반영 사례 포함</span>
     </div>
     <p class="privacy-banner" id="privacyBanner"><strong>100% 브라우저 로컬 처리 — 서버 전송 0건 (F12 Network 탭으로 직접 확인 가능).</strong> 파일은 이 탭을 벗어나지 않으며, 주민등록번호 등 민감 컬럼은 읽는 순간 버립니다.</p>
@@ -195,8 +195,9 @@ max-width:1080px;margin:0 auto;padding:0 18px;box-sizing:border-box;font-family:
         </select>
       </div>
     </div>
-    <p class="hint" id="basisNote">고지서가 노사 합계(총액)인지 근로자 부담분만인지 자동으로 판정합니다. 국민연금·건강보험·장기요양은 절반이 근로자 몫이고, 고용보험은 위 사업장 규모의 고용안정 요율을 빼고 환산합니다.</p>
+    <p class="hint" id="basisNote">고지서가 노사 합계(총액)인지 근로자 부담분만인지 자동으로 판정합니다(건강보험 EDI 고지서처럼 총액이 실린 파일 기준). 국민연금·건강보험·장기요양은 절반이 근로자 몫이고, 고용보험은 위 사업장 규모의 고용안정 요율을 빼고 환산합니다. 자동 판정이 내역과 맞지 않으면 위 ‘고지서 금액 부담 구분’에서 직접 지정하세요.</p>
 
+    <p class="hint" id="matchNote">사번(직원번호) 컬럼이 있으면 사번으로 먼저 매칭하고, 없으면 성명(공백 제거)으로 매칭합니다 — 사번이 없는 파일은 <b>동명이인 주의</b>(이름이 같은 두 사람이 한 줄로 합쳐질 수 있음).</p>
     <div class="grid2 uploads">
       <div class="upcard" id="cardNotice">
         <h3><span class="step">1</span> 4대보험 고지서 <span class="sub">(EDI · 공단 고지 내역)</span></h3>
@@ -257,8 +258,8 @@ max-width:1080px;margin:0 auto;padding:0 18px;box-sizing:border-box;font-family:
       <div id="insSummary"></div>
       <div id="causeSummary"></div>
       <div class="actions export-actions">
-        <button id="btnCsvReport" class="btn primary" type="button">차액 리포트 CSV 내보내기</button>
-        <button id="btnCsvEmployees" class="btn" type="button">직원별 요약 CSV</button>
+        <button id="btnCsvReport" class="btn primary" type="button">차액 리포트 CSV 내보내기</button><span class="small dim export-cap">행·원인별 상세</span>
+        <button id="btnCsvEmployees" class="btn" type="button">직원별 요약 CSV</button><span class="small dim export-cap">인사·회계 공유용</span>
         <button id="btnPrint" class="btn" type="button">리포트 인쇄 · PDF 저장</button>
       </div>
       <p class="hint">내보내기 파일은 브라우저 메모리에서 만들어 내려받습니다 — 외부 전송 0건. CSV는 UTF-8(BOM)이라 엑셀에서 바로 열립니다.</p>
@@ -269,11 +270,12 @@ max-width:1080px;margin:0 auto;padding:0 18px;box-sizing:border-box;font-family:
         <h2>직원별 · 보험별 차액 리포트</h2>
         <div class="btns filterbar" id="filterBar" role="tablist" aria-label="결과 필터">
           <button class="btn small on" type="button" data-filter="all">전체</button>
-          <button class="btn small" type="button" data-filter="diff">불일치</button>
+          <button class="btn small" type="button" data-filter="diff">불일치 (+/−)</button>
           <button class="btn small" type="button" data-filter="notice_only">고지서만</button>
           <button class="btn small" type="button" data-filter="payroll_only">급여대장만</button>
           <button class="btn small" type="button" data-filter="ok">일치·절사</button>
         </div>
+        <span class="small dim filter-legend">＋ 추가 공제 검토 · − 환급·상계 검토</span>
       </div>
       <div class="tablewrap" id="resultTable"></div>
       <p class="hint">차액 = 고지액(근로자 부담분 환산) − 급여대장 공제액. <b>+</b>는 급여대장이 덜 뗐다는 뜻(추가 공제 검토), <b>−</b>는 더 뗐다는 뜻(환급·상계 검토)입니다. 행을 누르면 원인 근거가 펼쳐집니다.</p>
@@ -392,7 +394,7 @@ max-width:1080px;margin:0 auto;padding:0 18px;box-sizing:border-box;font-family:
   <details class="update-log" id="updateLog">
     <summary>업데이트 기록</summary>
     <ul>
-      <li><b>2026-12-19</b> — 첫 공개. 2026~2027 요율·기준소득월액 상하한(2026.7~2027.6 410만~659만) 반영, 고지서·급여대장 CSV/XLSX·엑셀 붙여넣기, 부담 구분 자동 판정, 차액 원인 자동 진단(신규 입사·퇴사자 정산·국민연금 상·하한·4월 연말정산·보수월액 변경·요율 미반영·소급·납부유예·부담 구분 혼동·원단위 절사), 차액 리포트 CSV·직원별 요약 CSV·인쇄 PDF. 2026.11분 장기요양 비율 0.1314 반올림 반영. 공용 로컬 파서(LoodaCensus)와 SheetJS 로컬 번들로 외부 CDN 의존 0건.</li>
+      <li><b>2026-12-19</b> — 첫 공개. 2026~2027 요율·기준소득월액 상하한(2026.7~2027.6 410만~659만) 반영, 고지서·급여대장 CSV/XLSX·엑셀 붙여넣기, 부담 구분 자동 판정, 차액 원인 자동 진단(신규 입사·퇴사자 정산·국민연금 상·하한·4월 연말정산·보수월액 변경·요율 미반영·소급·납부유예·부담 구분 혼동·원단위 절사), 차액 리포트 CSV·직원별 요약 CSV·인쇄 PDF. 2026.11분 장기요양 비율 0.1314 반올림 반영. 공용 로컬 파서(LoodaCensus)와 SheetJS 로컬 번들로 외부 CDN 의존 0건. 배포 직후 UX 문구 보완: 부담 구분 안내·차액 부호(＋/−) 범례·동명이인 주의·CSV 용도 캡션.</li>
     </ul>
   </details>
 
