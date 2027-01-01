@@ -122,14 +122,13 @@
       r.ltcPct = 0.9448; r.ltcNum = 9448; r.ltcDen = 71900; r.ltcRatioLabel = '13.14%';
     } else if (idx < 2027 * 12) { // 2026-11 ~ 2026-12: 소수점 다섯째 자리 반올림 0.1314 (2026.11.27 시행)
       r.ltcPct = 0.9448; r.ltcNum = 1314; r.ltcDen = 10000; r.ltcRatioLabel = '13.14%(0.1314)';
-    } else { // 2027: 0.9994% → 13.90% (장기요양위원회 2026.10.30 의결 · 시행령 공포 전)
+    } else { // 2027: 0.9994% → 13.90% (노인장기요양보험법 시행령 제4조, 대통령령 제37003호, 2026.12.29 공포 · 2027.1.1 시행)
       r.ltcPct = 0.9994; r.ltcNum = 1390; r.ltcDen = 10000; r.ltcRatioLabel = '13.90%';
-      r.ltcPending = true;
     }
 
-    // 고용보험 근로자 부담: 실업급여 1.8%의 1/2 = 0.9% (2022.7~현행). 2027-01 2.0% 개정안은 공포 전.
-    r.employBp = 90;
-    if (y >= 2027) r.employPending = true;
+    // 고용보험 근로자 부담: 실업급여 보험료율의 1/2(법 제13조②).
+    // 2022.7~2026: 실업급여 1.8% → 근로자 0.9%. 2027.1.1 시행 대통령령 제37053호(제12조①2: 1천분의 20)부터 2.0% → 근로자 1.0%.
+    r.employBp = y >= 2027 ? 100 : 90;
 
     // 국민연금 기준소득월액 상·하한 (매년 7월 고시, 1년 적용)
     if (idx < 2024 * 12 + 6) { r.pensionFloor = 370000; r.pensionCap = 5900000; r.capSource = '2023.7~2024.6'; }
@@ -169,13 +168,15 @@
     return null;
   }
 
-  /** 고지서 금액(근로자부담분 또는 노사 합계)을 근로자 부담분으로 환산. */
-  function noticeToEmployee(ins, raw, basis, stabBp) {
+  /** 고지서 금액(근로자부담분 또는 노사 합계)을 근로자 부담분으로 환산.
+   *  empBp = 그 달의 고용보험 근로자 부담 bp(2026년 90, 2027년부터 100). 생략 시 2026년 값 90. */
+  function noticeToEmployee(ins, raw, basis, stabBp, empBp) {
     if (raw == null) return null;
     if (basis === 'employee') return Math.round(raw);
     if (ins === 'employ') {
-      // 총액 = 근로자 0.9% + 사업주(0.9% + 고용안정 s%) → 근로자분 = 총액 × 0.9 / (1.8 + s)
-      return floor10(raw * 90 / (180 + (stabBp || 25)));
+      // 총액 = 근로자 e + 사업주(e + 고용안정 s) → 근로자분 = 총액 × e / (2e + s)
+      var e = empBp || 90;
+      return floor10(raw * e / (2 * e + (stabBp || 25)));
     }
     return floor10(raw / 2); // 국민연금·건강·장기요양: 노사 50:50
   }
@@ -337,7 +338,7 @@
       if (!n) return null;
       var raw = n[ins];
       if (raw == null) return null;
-      return noticeToEmployee(ins, raw, basis, stabBp);
+      return noticeToEmployee(ins, raw, basis, stabBp, r.employBp);
     }
 
     var activeIns = INS.filter(function (ins) { return hasN[ins] && hasP[ins]; });
@@ -450,10 +451,11 @@
         cell.action = '고지서 금액을 근로자 부담분으로 환산(부담 구분 설정: 노사 합계)';
         return finish(cell);
       }
-      if (ins === 'employ' && P >= 1000 && Math.abs(N - P * (180 + stabBp) / 90) <= 30) {
+      var eBpMix = r.employBp;
+      if (ins === 'employ' && P >= 1000 && Math.abs(N - P * (2 * eBpMix + stabBp) / eBpMix) <= 30) {
         cell.cause = 'BURDEN_MIXUP'; cell.confidence = 'high';
-        cell.evidence = '고지액 ' + won(N) + ' 이 사업주 부담(고용안정 ' + (stabBp / 100) + '%) 포함 총액과 일치 — 근로자분은 ' + won(floor10(N * 90 / (180 + stabBp))) + '.';
-        cell.action = '고지서 금액을 근로자 부담분(0.9%)으로 환산(부담 구분·사업장 규모 확인)';
+        cell.evidence = '고지액 ' + won(N) + ' 이 사업주 부담(고용안정 ' + (stabBp / 100) + '%) 포함 총액과 일치 — 근로자분은 ' + won(floor10(N * eBpMix / (2 * eBpMix + stabBp))) + '.';
+        cell.action = '고지서 금액을 근로자 부담분(' + (eBpMix / 100) + '%)으로 환산(부담 구분·사업장 규모 확인)';
         return finish(cell);
       }
       if (ins !== 'employ' && N >= 1000 && Math.abs(P - 2 * N) <= 20) {
@@ -511,7 +513,7 @@
       /* R5 정산 · 연말정산 (명시 컬럼 우선) */
       if (ins === 'health' || ins === 'ltc') {
         var settleRaw = ins === 'health' ? n.healthAnnualSettle : n.ltcAnnualSettle;
-        var settleEmp = settleRaw != null ? noticeToEmployee(ins, settleRaw, basis, stabBp) : 0;
+        var settleEmp = settleRaw != null ? noticeToEmployee(ins, settleRaw, basis, stabBp, r.employBp) : 0;
         if (settleEmp > 0 && Math.abs(N - settleEmp - P) <= TOL) {
           cell.cause = 'ANNUAL_SETTLE'; cell.confidence = 'high';
           cell.evidence = '연말정산 정산분(근로자분) ' + won(settleEmp) + ' 포함 — 정산분 제외 시 ' + won(N - settleEmp) + ' = 급여대장 공제.';
@@ -519,7 +521,7 @@
           return finish(cell);
         }
         var retroRaw = ins === 'health' ? n.healthSettle : n.ltcSettle;
-        var retroEmp = retroRaw != null ? noticeToEmployee(ins, retroRaw, basis, stabBp) : 0;
+        var retroEmp = retroRaw != null ? noticeToEmployee(ins, retroRaw, basis, stabBp, r.employBp) : 0;
         if (retroEmp > 0 && Math.abs(N - retroEmp - P) <= TOL) {
           cell.cause = 'RETRO_SETTLE'; cell.confidence = 'high';
           cell.evidence = '소급 정산분(근로자분) ' + won(retroEmp) + ' 포함 — 정산분 제외 시 ' + won(N - retroEmp) + ' = 급여대장 공제.';
@@ -539,7 +541,7 @@
       if (ins === 'pension' || ins === 'employ') {
         var rsRaw = ins === 'pension' ? n.pensionSettle : n.employSettle;
         if (rsRaw != null) {
-          var rsEmp = noticeToEmployee(ins, rsRaw, basis, stabBp);
+          var rsEmp = noticeToEmployee(ins, rsRaw, basis, stabBp, r.employBp);
           if (rsEmp > 0 && Math.abs(N - rsEmp - P) <= TOL) {
             cell.cause = 'RETRO_SETTLE'; cell.confidence = 'high';
             cell.evidence = '소급 정산분(근로자분) ' + won(rsEmp) + ' 포함 — 정산분 제외 시 ' + won(N - rsEmp) + ' = 급여대장 공제.';

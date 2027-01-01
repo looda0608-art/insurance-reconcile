@@ -194,8 +194,6 @@
     if (basis === 'auto') {
       pushWarning('ok', '부담 구분 자동 판정: 고지서 금액은 ' + (res.basis === 'total' ? '노사 합계(총액) — 근로자 부담분으로 환산해 비교합니다' : '근로자 부담분') + (res.basisRatio != null ? ' (금액 비율 ' + res.basisRatio + ')' : '') + '.');
     }
-    if (res.rates.ltcPending) pushWarning('warnlvl', res.month + ' 장기요양보험료율 0.9994%(13.90%)는 장기요양위원회 의결 후 시행령 공포 전 값입니다 — 공포 시점·적용 월을 공단 고지서로 확인하세요.');
-    if (res.rates.employPending) pushWarning('warnlvl', res.month + ' 고용보험은 현행 근로자 0.9%로 계산했습니다. 실업급여 2.0%(근로자 1.0%) 개정안은 입법예고 후 공포 전입니다.');
     if (res.rates.capAssumed) pushWarning('warnlvl', res.month + ' 국민연금 기준소득월액 상·하한은 아직 고시 전이라 2026.7 고시값(41만~659만 원)을 참고용으로 썼습니다.');
     if (res.rates.futureAssumed) pushWarning('warnlvl', '2028년 이후 요율은 확인 범위 밖입니다 — 참고용으로만 보세요.');
 
